@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="ar" dir="rtl">
+<html lang="ar" dir="rtl" class="locked">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -21,7 +21,7 @@ html,body{margin:0;padding:0}
 html{-webkit-text-size-adjust:100%;overflow-x:hidden}
 body{background:var(--bg);color:var(--ink);font-family:'Amiri',"Noto Naskh Arabic",Georgia,serif;
   font-size:17px;line-height:1.95;overflow-x:hidden}
-body.locked{overflow:hidden;height:100%}
+html.locked,body.locked{overflow:hidden;height:100%;touch-action:none}
 p{margin:0}
 img{max-width:100%}
 
@@ -50,6 +50,7 @@ section{position:relative}
   background:radial-gradient(80% 60% at 50% 42%,#181021 0%,#0a070d 72%);
   transition:opacity 1.1s ease,visibility 1.1s;padding:24px}
 #gate.gone{opacity:0;visibility:hidden;pointer-events:none}
+#gate.dead{display:none}
 .gate-inner{text-align:center;max-width:340px;animation:riseIn 1.2s cubic-bezier(.2,.7,.3,1) both}
 .gate-kicker{font-size:13px;letter-spacing:.32em;color:var(--muted);margin-bottom:10px}
 .gate-title{font-family:'Ruqaa',serif;font-weight:700;font-size:52px;line-height:1.35;margin:0 0 26px;
@@ -69,9 +70,7 @@ section{position:relative}
 
 /* ---------- opening ---------- */
 #open{height:100vh;height:100svh;position:relative;overflow:hidden;margin:0 -20px}
-#portrait{position:absolute;top:0;left:50%;transform:translateX(-50%);width:100%;max-width:600px;display:block;
-  -webkit-mask-image:radial-gradient(86% 78% at 50% 44%,#000 46%,rgba(0,0,0,.6) 76%,transparent 96%);
-  mask-image:radial-gradient(86% 78% at 50% 44%,#000 46%,rgba(0,0,0,.6) 76%,transparent 96%)}
+#portrait{position:absolute;top:0;left:50%;margin-left:-50%;width:100%;max-width:600px;display:block}
 #open .veil{position:absolute;inset:0;pointer-events:none;
   background:linear-gradient(180deg,rgba(10,7,13,.62) 0%,rgba(10,7,13,.06) 24%,rgba(10,7,13,.28) 50%,
   rgba(10,7,13,.9) 78%,var(--bg) 96%)}
@@ -119,7 +118,7 @@ section{position:relative}
 .shot.in .pl{opacity:1;filter:blur(0);transform:rotate(var(--r,0deg))}
 .shot .pl::after{content:"";position:absolute;top:-7px;left:50%;width:56px;height:16px;
   transform:translateX(-50%) rotate(-2.5deg);background:rgba(233,166,177,.17);
-  border:1px solid rgba(233,166,177,.14);border-radius:1px;backdrop-filter:blur(2px)}
+  border:1px solid rgba(233,166,177,.14);border-radius:1px}
 .shot img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover;background:#1a1219;filter:saturate(.96) contrast(1.02)}
 
 /* ---------- moments ---------- */
@@ -128,7 +127,7 @@ section{position:relative}
 .thread{position:relative}
 .thread .tw{position:absolute;top:0;left:0;pointer-events:none;z-index:0;overflow:visible}
 .thread .tw path{fill:none;stroke:rgba(233,166,177,.44);stroke-width:1.25;stroke-linecap:round}
-.moment{position:relative;z-index:1;display:flex;padding:13px 0;will-change:transform}
+.moment{position:relative;z-index:1;display:flex;padding:13px 0}
 .moment.a{justify-content:flex-start}
 .moment.b{justify-content:flex-end}
 .mnum{position:absolute;top:50%;transform:translateY(-50%);font-family:'Ruqaa',serif;font-weight:700;
@@ -173,7 +172,7 @@ footer{padding:46px 0 10px;text-align:center;border-top:1px solid var(--line);ma
 
 /* ---------- music ---------- */
 #musicBtn{position:fixed;left:14px;bottom:14px;z-index:10;width:42px;height:42px;border-radius:50%;
-  border:1px solid rgba(233,166,177,.3);background:rgba(20,15,26,.72);backdrop-filter:blur(6px);
+  border:1px solid rgba(233,166,177,.3);background:rgba(20,15,26,.92);
   color:var(--rose);font-size:15px;line-height:1;cursor:pointer;display:flex;align-items:center;
   justify-content:center;opacity:0;transition:opacity .6s ease,color .3s}
 body.started #musicBtn{opacity:.92}
@@ -643,6 +642,15 @@ body.started #musicBtn{opacity:.92}
     buildPortraitParts();
   }
 
+  function fadeAt(x, y){
+    var u = (x / pW) * 2 - 1, v = (y / pH) * 2 - 1;
+    var d = Math.sqrt(u * u * 0.85 + v * v * 0.95);
+    var f = 1 - clamp((d - 0.70) / 0.34, 0, 1);
+    var bot = clamp((pH - y) / (pH * 0.15), 0, 1);
+    var top = clamp(y / (pH * 0.05), 0, 1);
+    return f * bot * top;
+  }
+
   function buildPortraitParts(){
     var MAX = 2400, list = [], x, y, i, idx;
     for (y = 0; y < pRows; y++) {
@@ -651,17 +659,21 @@ body.started #musicBtn{opacity:.92}
         var v = pLum[idx];
         if (v < 0.10) continue;
         if (hash(idx * 0.77) > 0.22 + 0.95 * v) continue;
-        list.push(x, y, v);
+        var fa = fadeAt((x + 0.5) * pCw, (y + 0.5) * pCh);
+        if (fa < 0.06) continue;
+        list.push(x, y, v, fa);
       }
     }
-    var n = list.length / 3;
+    var n = list.length / 4;
     var stride = Math.max(1, n / MAX);
     var m = Math.min(n, MAX);
     var tx = new Float32Array(m), ty = new Float32Array(m), sx = new Float32Array(m),
-        sy = new Float32Array(m), dl = new Float32Array(m), bd = new Uint8Array(m), sz = new Float32Array(m);
+        sy = new Float32Array(m), dl = new Float32Array(m), bd = new Uint8Array(m),
+        sz = new Float32Array(m), fa = new Float32Array(m);
     for (i = 0; i < m; i++) {
-      var k = Math.floor(i * stride) * 3;
+      var k = Math.floor(i * stride) * 4;
       var cx = list[k], cy = list[k + 1], v2 = list[k + 2];
+      fa[i] = list[k + 3];
       tx[i] = (cx + 0.5) * pCw;
       ty[i] = (cy + 0.5) * pCh;
       var h1 = hash(i * 1.7 + 3), h2 = hash(i * 3.1 + 7);
@@ -672,7 +684,7 @@ body.started #musicBtn{opacity:.92}
       bd[i] = Math.min(4, Math.floor(v2 * 5));
       sz[i] = 1.1 + 1.5 * v2;
     }
-    pParts = { n: m, tx: tx, ty: ty, sx: sx, sy: sy, dl: dl, bd: bd, sz: sz };
+    pParts = { n: m, tx: tx, ty: ty, sx: sx, sy: sy, dl: dl, bd: bd, sz: sz, fa: fa };
   }
 
   function portraitGlyphs(){
@@ -680,22 +692,30 @@ body.started #musicBtn{opacity:.92}
     pctx.clearRect(0, 0, pW, pH);
     pctx.font = (pCh * 1.02) + 'px ui-monospace, SFMono-Regular, Menlo, Consolas, monospace';
     pctx.textBaseline = 'top'; pctx.textAlign = 'left';
-    var cells = [], q;
-    for (q = 0; q < RAMP.length; q++) cells.push([]);
-    for (var y = 0; y < pRows; y++) {
-      for (var x = 0; x < pCols; x++) {
-        var v = pLum[y * pCols + x];
+    var bands = 3, cells = [], b, l, q, y, x, v, lvl, fa, bi;
+    for (b = 0; b < bands; b++) { var row = []; for (q = 0; q < RAMP.length; q++) row.push([]); cells.push(row); }
+    for (y = 0; y < pRows; y++) {
+      for (x = 0; x < pCols; x++) {
+        v = pLum[y * pCols + x];
         if (v < 0.06) continue;
-        var lvl = Math.round(Math.pow(v, 1.05) * (RAMP.length - 1));
+        lvl = Math.round(Math.pow(v, 1.05) * (RAMP.length - 1));
         if (lvl < 1) continue;
-        cells[lvl].push(x, y);
+        fa = fadeAt((x + 0.5) * pCw, (y + 0.5) * pCh);
+        bi = fa > 0.74 ? 0 : fa > 0.44 ? 1 : fa > 0.15 ? 2 : -1;
+        if (bi < 0) continue;
+        cells[bi][lvl].push(x, y);
       }
     }
-    for (var l = 1; l < RAMP.length; l++) {
-      if (!cells[l].length) continue;
-      pctx.fillStyle = PCOL[Math.min(4, Math.floor((l - 1) / (RAMP.length - 1) * 5))];
-      for (var i = 0; i < cells[l].length; i += 2) pctx.fillText(RAMP[l], cells[l][i] * pCw, cells[l][i + 1] * pCh);
+    var alphas = [1, 0.62, 0.3];
+    for (b = 0; b < bands; b++) {
+      pctx.globalAlpha = alphas[b];
+      for (l = 1; l < RAMP.length; l++) {
+        if (!cells[b][l].length) continue;
+        pctx.fillStyle = PCOL[Math.min(4, Math.floor((l - 1) / (RAMP.length - 1) * 5))];
+        for (q = 0; q < cells[b][l].length; q += 2) pctx.fillText(RAMP[l], cells[b][l][q] * pCw, cells[b][l][q + 1] * pCh);
+      }
     }
+    pctx.globalAlpha = 1;
   }
 
   function drawPortrait(p){
@@ -714,7 +734,7 @@ body.started #musicBtn{opacity:.92}
         e = easeOut(t);
         px = P.sx[j] + (P.tx[j] - P.sx[j]) * e;
         py = P.sy[j] + (P.ty[j] - P.sy[j]) * e;
-        pctx.globalAlpha = 0.12 + 0.85 * e;
+        pctx.globalAlpha = (0.12 + 0.85 * e) * P.fa[j];
         pctx.fillRect(px, py, P.sz[j], P.sz[j]);
       }
     }
@@ -816,9 +836,6 @@ body.started #musicBtn{opacity:.92}
       for (i = 0; i < rest.length; i++) rest[i].classList.add('in');
     }
 
-    // the portrait drifts up a little
-    if (pcv && !reduce) pcv.style.transform = 'translateX(-50%) translateY(' + (Math.min(y, vh) * 0.12).toFixed(1) + 'px)';
-
     if (active) want = true;
   }
 
@@ -842,8 +859,10 @@ body.started #musicBtn{opacity:.92}
     var io = new IntersectionObserver(function(entries){
       for (var j = 0; j < entries.length; j++) {
         if (entries[j].isIntersecting) {
-          entries[j].target.classList.add('in');
-          io.unobserve(entries[j].target);
+          var el = entries[j].target;
+          el.classList.add('in');
+          io.unobserve(el);
+          setTimeout(function(){ el.style.filter = 'none'; }, 1500);
         }
       }
     }, { threshold: 0.06, rootMargin: '0px 0px -2% 0px' });
@@ -949,6 +968,7 @@ body.started #musicBtn{opacity:.92}
   function build(){
     buildAll();
     layoutPortrait();
+    if (pDone) drawPortrait(1);     // relayout clears the canvas, put the portrait back
     collect();
     buildThread();
   }
@@ -956,9 +976,12 @@ body.started #musicBtn{opacity:.92}
   function startExperience(){
     if (started) return;
     started = true;
-    document.getElementById('gate').classList.add('gone');
+    var g = document.getElementById('gate');
+    g.classList.add('gone');
+    document.documentElement.classList.remove('locked');
     document.body.classList.remove('locked');
     document.body.classList.add('started');
+    setTimeout(function(){ g.classList.add('dead'); }, 1300);
     if (window.pageYOffset) window.scrollTo(0, 0);
     startMusic();
     if (reduce) {
@@ -997,13 +1020,18 @@ body.started #musicBtn{opacity:.92}
   }
   window.addEventListener('load', function(){ loadApi(); measureBlocks(); collect(); buildThread(); step(); });
 
-  var rz;
+  var rz, lastW = window.innerWidth, lastH = window.innerHeight;
   window.addEventListener('resize', function(){
+    var w = window.innerWidth, h = window.innerHeight;
+    var widthChanged = Math.abs(w - lastW) > 2;
+    var bigHeightChange = Math.abs(h - lastH) > 150;
+    lastW = w; lastH = h;
+    if (!widthChanged && !bigHeightChange) return;   // iOS url bar collapsing: leave the layout alone
     clearTimeout(rz);
     rz = setTimeout(function(){
       build();
       if (reduce) finishAll(); else step();
-    }, 240);
+    }, 260);
   });
 
   if (location.hash === '#start') startExperience();
